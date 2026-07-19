@@ -1,5 +1,43 @@
-<div class="h-full min-h-[500px] border border-neutral-800">
+<div class="h-full min-h-[500px] border border-neutral-800 relative">
+  <!-- ── Custom legend overlay ──────────────────────────────────────── -->
+  <div class="legend-overlay">
+    <span class="legend-title">Legend</span>
+
+    <div class="legend-item">
+      <span class="legend-dot skill-practiced"></span>
+      <span class="legend-label">Skill (Practiced)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot skill-wishlist"></span>
+      <span class="legend-label">Skill (Wishlist)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-symbol legend-project"></span>
+      <span class="legend-label">Project</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-symbol legend-wishlist-item"></span>
+      <span class="legend-label">Wishlist Item</span>
+    </div>
+
+    <div class="legend-divider"></div>
+
+    <div class="legend-categories">
+      @for (cat of legendCategories(); track cat.name) {
+        <div class="legend-item">
+          <span class="legend-dot" [style.background-color]="cat.color"></span>
+          <span class="legend-label">{{ cat.name }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
   @if (showChart()) {
-    <div echarts [options]="chartOption" class="chart-host"></div>
+    <div
+      echarts
+      [options]="chartOption()"
+      (chartInit)="onChartInit($event)"
+      class="chart-host"
+    ></div>
   }
 </div>

@@ -2,9 +2,23 @@
 <div class="w-full h-20 bg-neutral-900 border-b border-neutral-800 flex items-center shrink-0">
  <h1 class="!text-neutral-300 flex items-center ml-4 text-2xl font-semibold">Skills Graph</h1>
 </div>
-<app-top-panel />
+<app-top-panel
+  (filterChange)="onFilterChange($event)"
+  (categoryChange)="onCategoryChange($event)"
+/>
 <div class="flex flex-1 min-h-0 w-full">
-    <app-dashboard />
-    <app-detail-panel />
+    <app-dashboard
+      [statusFilter]="statusFilter()"
+      [categoryFilter]="categoryFilter()"
+      (nodeClick)="onNodeClick($event)"
+      (selectionCleared)="onSelectionCleared()"
+    />
+    <app-detail-panel
+      [statusFilter]="statusFilter()"
+      [categoryFilter]="categoryFilter()"
+      (itemSelected)="onItemSelected($event)"
+      (itemHovered)="onItemHovered($event)"
+      (itemUnhovered)="onItemUnhovered($event)"
+    />
 </div>
 </main>

@@ -1,14 +1,27 @@
 <div
-  class="w-full h-full flex items-start justify-start flex-col gap-2 px-4 py-2 bg-neutral-900 border-b border-neutral-800">
-  <p-selectButton [options]="options" optionLabel="label" optionValue="value" [ngModel]="selectedFilter()"
-    (ngModelChange)="selectedFilter.set($event)" aria-labelledby="basic" />
-  <div class="w-full h-full flex flex-row gap-2">
+  class="w-full flex flex-col gap-2 px-4 py-2 bg-neutral-900 border-b border-neutral-800"
+>
+  <p-selectButton
+    [options]="options"
+    optionLabel="label"
+    optionValue="value"
+    [ngModel]="selectedFilter()"
+    (ngModelChange)="onFilterChange($event)"
+    aria-labelledby="basic"
+  />
 
-    <p-selectButton [options]="skilloptions" optionLabel="label" optionValue="value" [ngModel]="selectedSkillCategory()"
-      (ngModelChange)="selectedSkillCategory.set($event)" aria-labelledby="basic" />
-    <div class="w-full h-full flex flex-row">
-      <p-button label="Add Skill" />
-    </div>
+  <div class="w-full flex flex-row flex-wrap items-center gap-2">
+    <p-selectButton
+      [options]="skilloptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="selectedSkillCategory()"
+      (ngModelChange)="onCategoryChange($event)"
+      aria-labelledby="basic"
+    />
+
+    <p-button label="Add Skill" (onClick)="openAddSkillDialog()" />
   </div>
-
 </div>
+
+<app-add-skill-dialog />

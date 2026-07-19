@@ -1,3 +1,346 @@
-<div class="w-full h-full flex flex-col border border-neutral-800">
-    <h1 class="!text-neutral-300 text-2xl font-semibold flex items-start">Detail Panel</h1>
-</div>
+<aside
+  class="h-full flex flex-col overflow-hidden border-l border-neutral-800 bg-neutral-900"
+>
+  <!-- ── Tab bar ──────────────────────────────────────────────────────── -->
+  <div class="shrink-0 border-b border-neutral-800 px-3 py-2">
+    <p-selectButton
+      [options]="tabs"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="activeTab()"
+      (ngModelChange)="activeTab.set($event)"
+      class="w-full [&>div]:flex-1 [&>div]:justify-center"
+    />
+  </div>
+
+  <!-- ── Content area ─────────────────────────────────────────────────── -->
+  <div class="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3">
+
+    <!-- ═══ SKILLS ═══ ──────────────────────────────────────────────── -->
+    @if (activeTab() === 'skills') {
+      <!-- Loading -->
+      @if (skillsLoading()) {
+        <p class="text-sm text-neutral-500">Loading skills…</p>
+      }
+
+      <!-- List -->
+      @for (skill of filteredSkills(); track skill.id) {
+        <button
+          class="w-full rounded-lg border px-4 py-3 text-left transition"
+          [class.border-neutral-700]="selectedSkill()?.id !== skill.id"
+          [class.bg-neutral-800]="selectedSkill()?.id !== skill.id"
+          [class.border-emerald-500]="selectedSkill()?.id === skill.id"
+          [class.bg-emerald-500/10]="selectedSkill()?.id === skill.id"
+          (click)="selectSkill(skill)"
+          (mouseenter)="onSkillHover(skill)"
+          (mouseleave)="onSkillUnhover(skill)"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-neutral-200">{{ skill.name }}</span>
+            <span
+              class="rounded-full px-2 py-0.5 text-xs"
+              [class.bg-emerald-500/20]="skill.status === 'practiced'"
+              [class.text-emerald-400]="skill.status === 'practiced'"
+              [class.bg-amber-500/20]="skill.status === 'wishlist'"
+              [class.text-amber-400]="skill.status === 'wishlist'"
+            >
+              {{ skill.status }}
+            </span>
+          </div>
+          <div class="mt-1 flex items-center gap-3 text-xs text-neutral-500">
+            <span>{{ skill.category }}</span>
+            @if (skill.hours > 0) {
+              <span>{{ skill.hours }} hrs</span>
+            }
+          </div>
+        </button>
+      } @empty {
+        @if (!skillsLoading()) {
+          <p class="text-sm text-neutral-500">
+            {{ categoryFilter() !== 'all' || statusFilter() !== 'all' ? 'No skills match the filter.' : 'No skills yet.' }}
+          </p>
+        }
+      }
+
+      <!-- Add button -->
+      <button
+        class="mt-2 w-full rounded-lg border border-dashed border-neutral-700 py-2 text-sm text-neutral-500 transition hover:border-neutral-500 hover:text-neutral-300"
+        (click)="openAdd()"
+      >
+        + Add Skill
+      </button>
+    }
+
+    <!-- ═══ PROJECTS ═══ ────────────────────────────────────────────── -->
+    @if (activeTab() === 'projects') {
+      @if (projectsLoading()) {
+        <p class="text-sm text-neutral-500">Loading projects…</p>
+      }
+
+      @for (project of projects(); track project.id) {
+        <button
+          class="w-full rounded-lg border px-4 py-3 text-left transition"
+          [class.border-neutral-700]="selectedProject()?.id !== project.id"
+          [class.bg-neutral-800]="selectedProject()?.id !== project.id"
+          [class.border-sky-500]="selectedProject()?.id === project.id"
+          [class.bg-sky-500/10]="selectedProject()?.id === project.id"
+          (click)="selectProject(project)"
+          (mouseenter)="onProjectHover(project)"
+          (mouseleave)="onProjectUnhover(project)"
+        >
+          <span class="font-medium text-neutral-200">{{ project.name }}</span>
+          <p class="mt-1 text-xs text-neutral-500 line-clamp-2">
+            {{ project.description }}
+          </p>
+        </button>
+      } @empty {
+        @if (!projectsLoading()) {
+          <p class="text-sm text-neutral-500">No projects yet.</p>
+        }
+      }
+
+      <button
+        class="mt-2 w-full rounded-lg border border-dashed border-neutral-700 py-2 text-sm text-neutral-500 transition hover:border-neutral-500 hover:text-neutral-300"
+        (click)="openAdd()"
+      >
+        + Add Project
+      </button>
+    }
+
+    <!-- ═══ WISHLIST ═══ ────────────────────────────────────────────── -->
+    @if (activeTab() === 'wishlist') {
+      @if (wishlistLoading()) {
+        <p class="text-sm text-neutral-500">Loading wishlist…</p>
+      }
+
+      @for (item of filteredWishlist(); track item.id) {
+        <button
+          class="w-full rounded-lg border px-4 py-3 text-left transition"
+          [class.border-neutral-700]="selectedWishlist()?.id !== item.id"
+          [class.bg-neutral-800]="selectedWishlist()?.id !== item.id"
+          [class.border-purple-500]="selectedWishlist()?.id === item.id"
+          [class.bg-purple-500/10]="selectedWishlist()?.id === item.id"
+          (click)="selectWishlist(item)"
+          (mouseenter)="onWishlistHover(item)"
+          (mouseleave)="onWishlistUnhover(item)"
+        >
+          <span class="font-medium text-neutral-200">{{ item.name }}</span>
+          <p class="mt-1 text-xs text-neutral-500">{{ item.category }}</p>
+        </button>
+      } @empty {
+        @if (!wishlistLoading()) {
+          <p class="text-sm text-neutral-500">
+            {{ categoryFilter() !== 'all' ? 'No wishlist items match the filter.' : 'Wishlist is empty.' }}
+          </p>
+        }
+      }
+
+      <button
+        class="mt-2 w-full rounded-lg border border-dashed border-neutral-700 py-2 text-sm text-neutral-500 transition hover:border-neutral-500 hover:text-neutral-300"
+        (click)="openAdd()"
+      >
+        + Add to Wishlist
+      </button>
+    }
+  </div>
+
+  <!-- ── Detail footer (selected item actions) ────────────────────────── -->
+  @if (hasSelection()) {
+    <div
+      class="shrink-0 border-t border-neutral-800 bg-neutral-900/80 p-4 backdrop-blur"
+    >
+      @if (selectedSkill(); as skill) {
+        <h3 class="text-lg font-semibold text-neutral-100">{{ skill.name }}</h3>
+        <div class="mt-2 space-y-1 text-sm text-neutral-400">
+          <p>
+            <span class="text-neutral-500">Category:</span> {{ skill.category }}
+          </p>
+          <p>
+            <span class="text-neutral-500">Status:</span>
+            <span
+              [class.text-emerald-400]="skill.status === 'practiced'"
+              [class.text-amber-400]="skill.status === 'wishlist'"
+            >
+              {{ skill.status }}
+            </span>
+          </p>
+          <p><span class="text-neutral-500">Hours:</span> {{ skill.hours }}</p>
+        </div>
+      }
+
+      @if (selectedProject(); as project) {
+        <h3 class="text-lg font-semibold text-neutral-100">{{ project.name }}</h3>
+        <p class="mt-2 text-sm text-neutral-400">{{ project.description }}</p>
+      }
+
+      @if (selectedWishlist(); as item) {
+        <h3 class="text-lg font-semibold text-neutral-100">{{ item.name }}</h3>
+        <p class="mt-2 text-sm text-neutral-400">Category: {{ item.category }}</p>
+      }
+
+      <div class="mt-3 flex gap-2">
+        <p-button
+          label="Edit"
+          icon="pi pi-pencil"
+          severity="secondary"
+          size="small"
+          (onClick)="openEdit()"
+        />
+        <p-button
+          label="Delete"
+          icon="pi pi-trash"
+          severity="danger"
+          size="small"
+          [outlined]="true"
+          (onClick)="confirmDelete()"
+        />
+      </div>
+    </div>
+  }
+
+  <!-- ── Confirm dialog ──────────────────────────────────────────────── -->
+  <p-confirmdialog />
+</aside>
+
+<!-- ═════════════════════════════════════════════════════════════════════
+  EDIT DIALOG
+═════════════════════════════════════════════════════════════════════════ -->
+<p-dialog
+  header="Edit"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '28rem' }"
+  [visible]="editVisible()"
+  (visibleChange)="editVisible.set($event)"
+>
+  <form class="flex flex-col gap-4" (ngSubmit)="saveEdit()">
+    <!-- Name (all types) -->
+    <div class="flex flex-col gap-1">
+      <label class="text-xs text-neutral-500">Name</label>
+      <input pInputText type="text" required class="w-full" [(ngModel)]="editName" name="editName" />
+    </div>
+
+    <!-- Category (skills + wishlist) -->
+    @if (activeTab() === 'skills' || activeTab() === 'wishlist') {
+      <div class="flex flex-col gap-1">
+        <span class="text-xs text-neutral-500">Category</span>
+        <p-selectButton
+          [options]="categoryOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="editCategory"
+          name="editCategory"
+        />
+      </div>
+    }
+
+    <!-- Status (skills only) -->
+    @if (activeTab() === 'skills') {
+      <div class="flex flex-col gap-1">
+        <span class="text-xs text-neutral-500">Status</span>
+        <p-selectButton
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="editStatus"
+          name="editStatus"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="text-xs text-neutral-500">Hours</label>
+        <p-inputNumber
+          [(ngModel)]="editHours"
+          name="editHours"
+          [min]="0"
+          class="w-full"
+        />
+      </div>
+    }
+
+    <!-- Description (projects only) -->
+    @if (activeTab() === 'projects') {
+      <div class="flex flex-col gap-1">
+        <label class="text-xs text-neutral-500">Description</label>
+        <textarea
+          pInputText
+          rows="3"
+          class="w-full"
+          [(ngModel)]="editDescription"
+          name="editDescription"
+        ></textarea>
+      </div>
+    }
+
+    <div class="flex justify-end gap-2">
+      <p-button label="Cancel" severity="secondary" (onClick)="editVisible.set(false)" />
+      <p-button label="Save" type="submit" />
+    </div>
+  </form>
+</p-dialog>
+
+<!-- ═════════════════════════════════════════════════════════════════════
+  ADD DIALOG
+═════════════════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [header]="'Add ' + (activeTab() === 'skills' ? 'Skill' : activeTab() === 'projects' ? 'Project' : 'Wishlist Item')"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '32rem' }"
+  [visible]="addVisible()"
+  (visibleChange)="addVisible.set($event)"
+>
+  <form class="flex flex-col gap-4" (ngSubmit)="submitAdd()">
+    <div class="flex flex-col gap-1">
+      <label class="text-xs text-neutral-500">Name</label>
+      <input pInputText type="text" required class="w-full" [(ngModel)]="addName" name="addName" />
+    </div>
+
+    @if (activeTab() === 'skills' || activeTab() === 'wishlist') {
+      <div class="flex flex-col gap-1">
+        <span class="text-xs text-neutral-500">Category</span>
+        <p-selectButton
+          [options]="categoryOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="addCategory"
+          name="addCategory"
+        />
+      </div>
+    }
+
+    @if (activeTab() === 'skills') {
+      <div class="flex flex-col gap-1">
+        <span class="text-xs text-neutral-500">Status</span>
+        <p-selectButton
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="addStatus"
+          name="addStatus"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="text-xs text-neutral-500">Hours</label>
+        <p-inputNumber [(ngModel)]="addHours" name="addHours" [min]="0" class="w-full" />
+      </div>
+    }
+
+    @if (activeTab() === 'projects') {
+      <div class="flex flex-col gap-1">
+        <label class="text-xs text-neutral-500">Description</label>
+        <textarea
+          pInputText
+          rows="3"
+          class="w-full"
+          [(ngModel)]="addDescription"
+          name="addDescription"
+        ></textarea>
+      </div>
+    }
+
+    <div class="flex justify-end gap-2">
+      <p-button label="Cancel" severity="secondary" (onClick)="addVisible.set(false)" />
+      <p-button label="Create" type="submit" />
+    </div>
+  </form>
+</p-dialog>
