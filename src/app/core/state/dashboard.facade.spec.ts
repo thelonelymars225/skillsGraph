@@ -17,8 +17,9 @@ const summary: DashboardSummary = {
 describe('DashboardFacade', () => {
   it('loads summary and reloads visible count when filters change', () => {
     const getSummary = vi.fn().mockReturnValue(of(summary));
+    const createSkill = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary } }],
+      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill } }],
     });
     const facade = TestBed.inject(DashboardFacade);
 
@@ -47,7 +48,7 @@ describe('DashboardFacade', () => {
       .mockReturnValueOnce(throwError(() => new Error('private server detail')))
       .mockReturnValueOnce(of({ ...summary, visibleSkillCount: 1 }));
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary } }],
+      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill: vi.fn() } }],
     });
     const facade = TestBed.inject(DashboardFacade);
 
@@ -60,5 +61,62 @@ describe('DashboardFacade', () => {
     facade.load();
     expect(facade.error()).toBeNull();
     expect(facade.summary()?.visibleSkillCount).toBe(1);
+  });
+
+  it('creates a skill, confirms it, and refreshes with the current filters', () => {
+    const created = {
+      id: 8,
+      name: 'API design',
+      categoryId: 1,
+      status: 'wishlist' as const,
+      createdAt: '2026-07-19T04:00:00Z',
+      updatedAt: '2026-07-19T04:00:00Z',
+    };
+    const getSummary = vi.fn().mockReturnValue(of(summary));
+    const createSkill = vi.fn().mockReturnValue(of(created));
+    const onSuccess = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill } }],
+    });
+    const facade = TestBed.inject(DashboardFacade);
+    facade.statusFilter.set('learning');
+    facade.categoryFilter.set(1);
+
+    facade.createSkill({ name: 'API design', categoryId: 1, status: 'wishlist' }, onSuccess);
+
+    expect(createSkill).toHaveBeenCalledWith({
+      name: 'API design',
+      categoryId: 1,
+      status: 'wishlist',
+    });
+    expect(onSuccess).toHaveBeenCalledWith(created);
+    expect(facade.creationMessage()).toContain('API design');
+    expect(facade.createError()).toBeNull();
+    expect(facade.creating()).toBe(false);
+    expect(getSummary).toHaveBeenCalledWith({ status: 'learning', categoryId: 1 });
+  });
+
+  it.each([
+    [409, 'already exists'],
+    [404, 'no longer exists'],
+    [422, 'Check the skill name'],
+    [0, 'could not be reached'],
+    [500, 'could not be created'],
+  ])('maps create failure %i without changing the inventory summary', (status, message) => {
+    const getSummary = vi.fn().mockReturnValue(of(summary));
+    const createSkill = vi
+      .fn()
+      .mockReturnValue(throwError(() => ({ status, error: { detail: 'private detail' } })));
+    TestBed.configureTestingModule({
+      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill } }],
+    });
+    const facade = TestBed.inject(DashboardFacade);
+    facade.summary.set(summary);
+
+    facade.createSkill({ name: 'API design', categoryId: 1, status: 'wishlist' }, vi.fn());
+
+    expect(facade.createError()).toContain(message);
+    expect(facade.summary()).toEqual(summary);
+    expect(getSummary).not.toHaveBeenCalled();
   });
 });

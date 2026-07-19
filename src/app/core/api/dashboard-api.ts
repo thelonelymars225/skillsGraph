@@ -4,6 +4,7 @@ import { map, Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../config/api-config';
 import { ActiveSkillStatus, DashboardFilters, DashboardSummary } from '../models/dashboard-summary';
+import { Skill, SkillCreateInput } from '../models/skill';
 
 interface DashboardSummaryDto {
   total_active_skills: number;
@@ -15,6 +16,15 @@ interface DashboardSummaryDto {
     category_name: string;
     skill_count: number;
   }>;
+}
+
+interface SkillDto {
+  id: number;
+  name: string;
+  category_id: number;
+  status: ActiveSkillStatus;
+  created_at: string;
+  updated_at: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +45,16 @@ export class DashboardApi {
       .get<DashboardSummaryDto>(`${this.apiBaseUrl}/dashboard/summary`, { params })
       .pipe(map(mapDashboardSummary));
   }
+
+  createSkill(skill: SkillCreateInput): Observable<Skill> {
+    return this.http
+      .post<SkillDto>(`${this.apiBaseUrl}/skills`, {
+        name: skill.name,
+        category_id: skill.categoryId,
+        status: skill.status,
+      })
+      .pipe(map(mapSkill));
+  }
 }
 
 function mapDashboardSummary(dto: DashboardSummaryDto): DashboardSummary {
@@ -48,5 +68,16 @@ function mapDashboardSummary(dto: DashboardSummaryDto): DashboardSummary {
       categoryName: category.category_name,
       skillCount: category.skill_count,
     })),
+  };
+}
+
+function mapSkill(dto: SkillDto): Skill {
+  return {
+    id: dto.id,
+    name: dto.name,
+    categoryId: dto.category_id,
+    status: dto.status,
+    createdAt: dto.created_at,
+    updatedAt: dto.updated_at,
   };
 }
