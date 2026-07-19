@@ -42,12 +42,24 @@
           <p class="metric-label">Visible skills (filtered)</p>
           <p class="metric-value">{{ summary.visibleSkillCount }}</p>
           <p class="metric-help">
-            {{ dashboard.filtersActive() ? 'Matches the selected filters' : 'No filters applied' }}
+            @if (dashboard.searchQuery().trim()) {
+              Backend count for lifecycle/category only; text matches are shown below
+            } @else {
+              {{
+                dashboard.serverFiltersActive()
+                  ? 'Matches lifecycle/category filters'
+                  : 'No backend filters applied'
+              }}
+            }
           </p>
         </article>
       </div>
 
-      @if (dashboard.filtersActive() && summary.visibleSkillCount === 0) {
+      <p class="mt-5 text-sm font-medium text-emerald-200" role="status">
+        Matching loaded active records: {{ dashboard.visibleSkills().length }}
+      </p>
+
+      @if (dashboard.serverFiltersActive() && summary.visibleSkillCount === 0) {
         <div class="mt-6 rounded-lg border border-amber-900/70 bg-amber-950/30 p-4 text-amber-100">
           No active skill records match these filters.
         </div>
@@ -83,41 +95,145 @@
     }
   }
 
-
   <section class="mt-10" aria-labelledby="manage-skills-heading">
     <div class="mb-4 flex items-end justify-between gap-4">
       <div>
         <h2 id="manage-skills-heading" class="text-xl font-semibold">Manage skill records</h2>
-        <p class="mt-1 text-sm text-neutral-400">Edit lifecycle details, archive active records, or restore retained records.</p>
+        <p class="mt-1 text-sm text-neutral-400">
+          Select a row for details, edit lifecycle details, or archive active records.
+        </p>
       </div>
     </div>
 
     @if (dashboard.managementMessage()) {
-      <p class="mb-4 rounded-md border border-emerald-800 bg-emerald-950/50 px-4 py-3 text-sm text-emerald-100" role="status">{{ dashboard.managementMessage() }}</p>
+      <p
+        class="mb-4 rounded-md border border-emerald-800 bg-emerald-950/50 px-4 py-3 text-sm text-emerald-100"
+        role="status"
+      >
+        {{ dashboard.managementMessage() }}
+      </p>
     }
     @if (dashboard.managementError()) {
-      <p class="mb-4 rounded-md border border-red-900 bg-red-950/50 px-4 py-3 text-sm text-red-100" role="alert">{{ dashboard.managementError() }}</p>
+      <p
+        class="mb-4 rounded-md border border-red-900 bg-red-950/50 px-4 py-3 text-sm text-red-100"
+        role="alert"
+      >
+        {{ dashboard.managementError() }}
+      </p>
     }
 
     <div class="overflow-x-auto rounded-xl border border-neutral-800">
       <table class="w-full min-w-[720px] text-left text-sm">
         <thead class="bg-neutral-900 text-neutral-300">
-          <tr><th class="px-4 py-3">Skill</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Lifecycle</th><th class="px-4 py-3 text-right">Actions</th></tr>
+          <tr>
+            <th class="px-4 py-3">Skill</th>
+            <th class="px-4 py-3">Category</th>
+            <th class="px-4 py-3">Lifecycle</th>
+            <th class="px-4 py-3 text-right">Actions</th>
+          </tr>
         </thead>
         <tbody class="divide-y divide-neutral-800">
-          @for (skill of dashboard.activeSkills(); track skill.id) {
-            <tr class="bg-neutral-950/60">
+          @for (skill of dashboard.visibleSkills(); track skill.id) {
+            <tr
+              class="bg-neutral-950/60"
+              [class.ring-1]="dashboard.selectedSkillId() === skill.id"
+              [class.ring-emerald-600]="dashboard.selectedSkillId() === skill.id"
+            >
               @if (editingId() === skill.id) {
-                <td class="px-4 py-3"><label class="sr-only" [for]="'edit-name-' + skill.id">Skill name</label><input [id]="'edit-name-' + skill.id" class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5" [formControl]="editForm.controls.name" /></td>
-                <td class="px-4 py-3"><label class="sr-only" [for]="'edit-category-' + skill.id">Category</label><select [id]="'edit-category-' + skill.id" class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5" [formControl]="editForm.controls.categoryId">@for (category of dashboard.summary()?.countsByCategory ?? []; track category.categoryId) {<option [ngValue]="category.categoryId">{{ category.categoryName }}</option>}</select></td>
-                <td class="px-4 py-3"><label class="sr-only" [for]="'edit-status-' + skill.id">Lifecycle status</label><select [id]="'edit-status-' + skill.id" class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5" [formControl]="editForm.controls.status">@for (status of statusOptions; track status) {<option [value]="status">{{ statusLabel(status) }}</option>}</select></td>
-                <td class="px-4 py-3 text-right"><button type="button" class="mr-2 rounded bg-emerald-600 px-3 py-1.5 font-medium" [disabled]="dashboard.managing()" (click)="saveEdit(skill.id)">Save</button><button type="button" class="rounded border border-neutral-700 px-3 py-1.5" [disabled]="dashboard.managing()" (click)="cancelEdit()">Cancel</button></td>
+                <td class="px-4 py-3">
+                  <label class="sr-only" [for]="'edit-name-' + skill.id">Skill name</label
+                  ><input
+                    [id]="'edit-name-' + skill.id"
+                    class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5"
+                    [formControl]="editForm.controls.name"
+                  />
+                </td>
+                <td class="px-4 py-3">
+                  <label class="sr-only" [for]="'edit-category-' + skill.id">Category</label
+                  ><select
+                    [id]="'edit-category-' + skill.id"
+                    class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5"
+                    [formControl]="editForm.controls.categoryId"
+                  >
+                    @for (
+                      category of dashboard.summary()?.countsByCategory ?? [];
+                      track category.categoryId
+                    ) {
+                      <option [ngValue]="category.categoryId">{{ category.categoryName }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="px-4 py-3">
+                  <label class="sr-only" [for]="'edit-status-' + skill.id">Lifecycle status</label
+                  ><select
+                    [id]="'edit-status-' + skill.id"
+                    class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5"
+                    [formControl]="editForm.controls.status"
+                  >
+                    @for (status of statusOptions; track status) {
+                      <option [value]="status">{{ statusLabel(status) }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    class="mr-2 rounded bg-emerald-600 px-3 py-1.5 font-medium"
+                    [disabled]="dashboard.managing()"
+                    (click)="saveEdit(skill.id)"
+                  >
+                    Save</button
+                  ><button
+                    type="button"
+                    class="rounded border border-neutral-700 px-3 py-1.5"
+                    [disabled]="dashboard.managing()"
+                    (click)="cancelEdit()"
+                  >
+                    Cancel
+                  </button>
+                </td>
               } @else {
-                <td class="px-4 py-3 font-medium">{{ skill.name }}</td><td class="px-4 py-3 text-neutral-300">{{ categoryName(skill.categoryId) }}</td><td class="px-4 py-3"><span class="rounded-full bg-neutral-800 px-2 py-1">{{ statusLabel(skill.status) }}</span></td>
-                <td class="px-4 py-3 text-right"><button type="button" class="mr-2 rounded border border-neutral-700 px-3 py-1.5 hover:border-neutral-500" (click)="startEdit(skill)">Edit</button><button type="button" class="rounded border border-amber-800 px-3 py-1.5 text-amber-200 hover:bg-amber-950" [disabled]="dashboard.managing()" (click)="dashboard.archiveSkill(skill)">Archive</button></td>
+                <td class="px-4 py-3 font-medium">
+                  <button
+                    type="button"
+                    class="rounded text-left hover:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    [attr.aria-pressed]="dashboard.selectedSkillId() === skill.id"
+                    (click)="dashboard.selectSkill(skill.id)"
+                  >
+                    {{ skill.name }}
+                  </button>
+                </td>
+                <td class="px-4 py-3 text-neutral-300">{{ categoryName(skill.categoryId) }}</td>
+                <td class="px-4 py-3">
+                  <span class="rounded-full bg-neutral-800 px-2 py-1">{{
+                    statusLabel(skill.status)
+                  }}</span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    class="mr-2 rounded border border-neutral-700 px-3 py-1.5 hover:border-neutral-500"
+                    (click)="startEdit(skill)"
+                  >
+                    Edit</button
+                  ><button
+                    type="button"
+                    class="rounded border border-amber-800 px-3 py-1.5 text-amber-200 hover:bg-amber-950"
+                    [disabled]="dashboard.managing()"
+                    (click)="dashboard.archiveSkill(skill)"
+                  >
+                    Archive
+                  </button>
+                </td>
               }
             </tr>
-          } @empty { <tr><td colspan="4" class="px-4 py-6 text-center text-neutral-400">No active skill records.</td></tr> }
+          } @empty {
+            <tr>
+              <td colspan="4" class="px-4 py-6 text-center text-neutral-400">
+                No loaded active skill records match your search and filters.
+              </td>
+            </tr>
+          }
         </tbody>
       </table>
     </div>
@@ -127,10 +243,57 @@
         <h3 class="font-semibold">Archived records</h3>
         <ul class="mt-3 divide-y divide-neutral-800">
           @for (skill of dashboard.archivedSkills(); track skill.id) {
-            <li class="flex items-center justify-between gap-4 py-3"><span>{{ skill.name }} <span class="ml-2 text-sm text-neutral-400">{{ categoryName(skill.categoryId) }}</span></span><button type="button" class="rounded border border-emerald-800 px-3 py-1.5 text-sm text-emerald-200 hover:bg-emerald-950" [disabled]="dashboard.managing()" (click)="dashboard.restoreSkill(skill)">Restore</button></li>
+            <li class="flex items-center justify-between gap-4 py-3">
+              <span
+                >{{ skill.name }}
+                <span class="ml-2 text-sm text-neutral-400">{{
+                  categoryName(skill.categoryId)
+                }}</span></span
+              ><button
+                type="button"
+                class="rounded border border-emerald-800 px-3 py-1.5 text-sm text-emerald-200 hover:bg-emerald-950"
+                [disabled]="dashboard.managing()"
+                (click)="dashboard.restoreSkill(skill)"
+              >
+                Restore
+              </button>
+            </li>
           }
         </ul>
       </div>
+    }
+  </section>
+
+  <section
+    class="mt-10 rounded-xl border border-neutral-800 bg-neutral-900/40 p-5"
+    aria-labelledby="graph-heading"
+  >
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 id="graph-heading" class="text-xl font-semibold">Active skill graph</h2>
+        <p class="mt-1 text-sm text-neutral-400">
+          Each persisted record uses a uniform node size. Category uses fill color; lifecycle uses
+          border style. Pan, drag, or zoom to explore.
+        </p>
+      </div>
+      <p class="text-sm text-neutral-300">{{ dashboard.visibleSkills().length }} matching nodes</p>
+    </div>
+    @if (dashboard.managementError() && dashboard.skills().length === 0) {
+      <div class="state-card mt-5" role="alert">Skill graph data could not be loaded.</div>
+    } @else if (dashboard.loading() && dashboard.skills().length === 0) {
+      <div class="state-card mt-5" role="status">Loading skill graph…</div>
+    } @else if (dashboard.visibleSkills().length === 0) {
+      <div class="state-card mt-5">No active skills match the current search and filters.</div>
+    } @else if (browser) {
+      <div
+        echarts
+        class="mt-4 h-[460px] w-full"
+        [options]="graphOption()"
+        [merge]="graphOption()"
+        (chartClick)="selectGraphNode($event)"
+      ></div>
+    } @else {
+      <div class="state-card mt-5">Graph visualization is available in the browser.</div>
     }
   </section>
 </section>

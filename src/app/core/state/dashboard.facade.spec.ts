@@ -15,11 +15,73 @@ const summary: DashboardSummary = {
 };
 
 describe('DashboardFacade', () => {
+  it('combines local text, lifecycle, and category filters and clears hidden selection', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: DashboardApi,
+          useValue: {
+            getSummary: vi.fn().mockReturnValue(of(summary)),
+            createSkill: vi.fn(),
+            getSkills: vi.fn().mockReturnValue(of([])),
+          },
+        },
+      ],
+    });
+    const facade = TestBed.inject(DashboardFacade);
+    facade.skills.set([
+      {
+        id: 1,
+        name: 'Angular',
+        categoryId: 7,
+        status: 'learning',
+        createdAt: '',
+        updatedAt: '',
+        archivedAt: null,
+      },
+      {
+        id: 2,
+        name: 'API design',
+        categoryId: 7,
+        status: 'wishlist',
+        createdAt: '',
+        updatedAt: '',
+        archivedAt: null,
+      },
+      {
+        id: 3,
+        name: 'Archived Angular',
+        categoryId: 7,
+        status: 'archived',
+        createdAt: '',
+        updatedAt: '',
+        archivedAt: '2026-07-19T00:00:00Z',
+      },
+    ]);
+    facade.selectSkill(1);
+    facade.statusFilter.set('learning');
+    facade.categoryFilter.set(7);
+    facade.setSearchQuery('angu');
+
+    expect(facade.visibleSkills().map((skill) => skill.id)).toEqual([1]);
+    expect(facade.selectedSkill()?.id).toBe(1);
+
+    facade.setSearchQuery('api');
+    TestBed.flushEffects();
+    expect(facade.visibleSkills()).toEqual([]);
+    expect(facade.selectedSkillId()).toBeNull();
+  });
+
   it('loads summary and reloads visible count when filters change', () => {
     const getSummary = vi.fn().mockReturnValue(of(summary));
     const createSkill = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) } }],
+      providers: [
+        {
+          provide: DashboardApi,
+          useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) },
+        },
+      ],
     });
     const facade = TestBed.inject(DashboardFacade);
 
@@ -48,7 +110,16 @@ describe('DashboardFacade', () => {
       .mockReturnValueOnce(throwError(() => new Error('private server detail')))
       .mockReturnValueOnce(of({ ...summary, visibleSkillCount: 1 }));
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill: vi.fn(), getSkills: vi.fn().mockReturnValue(of([])) } }],
+      providers: [
+        {
+          provide: DashboardApi,
+          useValue: {
+            getSummary,
+            createSkill: vi.fn(),
+            getSkills: vi.fn().mockReturnValue(of([])),
+          },
+        },
+      ],
     });
     const facade = TestBed.inject(DashboardFacade);
 
@@ -76,7 +147,12 @@ describe('DashboardFacade', () => {
     const createSkill = vi.fn().mockReturnValue(of(created));
     const onSuccess = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) } }],
+      providers: [
+        {
+          provide: DashboardApi,
+          useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) },
+        },
+      ],
     });
     const facade = TestBed.inject(DashboardFacade);
     facade.statusFilter.set('learning');
@@ -108,7 +184,12 @@ describe('DashboardFacade', () => {
       .fn()
       .mockReturnValue(throwError(() => ({ status, error: { detail: 'private detail' } })));
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) } }],
+      providers: [
+        {
+          provide: DashboardApi,
+          useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) },
+        },
+      ],
     });
     const facade = TestBed.inject(DashboardFacade);
     facade.summary.set(summary);

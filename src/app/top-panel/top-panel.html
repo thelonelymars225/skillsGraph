@@ -3,6 +3,16 @@
   aria-label="Inventory filters"
 >
   <div class="mx-auto flex max-w-6xl flex-wrap items-end gap-4">
+    <label class="flex min-w-64 flex-1 flex-col gap-1 text-sm font-medium text-neutral-300">
+      Search loaded skills
+      <input
+        type="search"
+        class="rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-neutral-100 focus:border-emerald-500 focus:outline-none"
+        placeholder="Search by skill name"
+        [value]="dashboard.searchQuery()"
+        (input)="searchChanged($event)"
+      />
+    </label>
     <label class="flex min-w-48 flex-col gap-1 text-sm font-medium text-neutral-300">
       Lifecycle status
       <select
@@ -37,7 +47,7 @@
       [disabled]="!dashboard.filtersActive() || dashboard.loading()"
       (click)="dashboard.clearFilters()"
     >
-      Clear filters
+      Clear all
     </button>
 
     <button

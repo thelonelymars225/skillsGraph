@@ -28,15 +28,22 @@ describe('Dashboard', () => {
     loading: signal(false),
     error: signal<string | null>(null),
     filtersActive: signal(false),
+    serverFiltersActive: signal(false),
+    searchQuery: signal(''),
     managementMessage: signal<string | null>(null),
     managementError: signal<string | null>(null),
+    skills: signal([]),
     activeSkills: signal([]),
+    visibleSkills: signal([]),
     archivedSkills: signal([]),
+    selectedSkillId: signal<number | null>(null),
+    editRequestedId: signal<number | null>(null),
     managing: signal(false),
     clearManagementFeedback: vi.fn(),
     updateSkill: vi.fn(),
     archiveSkill: vi.fn(),
     restoreSkill: vi.fn(),
+    selectSkill: vi.fn(),
     load: vi.fn(),
   };
 
@@ -45,6 +52,7 @@ describe('Dashboard', () => {
     dashboard.loading.set(false);
     dashboard.error.set(null);
     dashboard.filtersActive.set(false);
+    dashboard.serverFiltersActive.set(false);
     dashboard.managementMessage.set(null);
     dashboard.managementError.set(null);
     dashboard.load.mockClear();
@@ -74,6 +82,7 @@ describe('Dashboard', () => {
       ],
     });
     dashboard.filtersActive.set(true);
+    dashboard.serverFiltersActive.set(true);
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
@@ -109,6 +118,7 @@ describe('Dashboard', () => {
       countsByCategory: [{ categoryId: 1, categoryName: 'Backend', skillCount: 2 }],
     });
     dashboard.filtersActive.set(true);
+    dashboard.serverFiltersActive.set(true);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain(
       'No active skill records match these filters.',
