@@ -56,7 +56,7 @@
       </div>
 
       <p class="mt-5 text-sm font-medium text-emerald-200" role="status">
-        Matching loaded active records: {{ dashboard.visibleSkills().length }}
+        Matching loaded {{ dashboard.inventoryScope() }} records: {{ dashboard.visibleSkills().length }}
       </p>
 
       @if (dashboard.serverFiltersActive() && summary.visibleSkillCount === 0) {
@@ -98,9 +98,15 @@
   <section class="mt-10" aria-labelledby="manage-skills-heading">
     <div class="mb-4 flex items-end justify-between gap-4">
       <div>
-        <h2 id="manage-skills-heading" class="text-xl font-semibold">Manage skill records</h2>
+        <h2 id="manage-skills-heading" class="text-xl font-semibold">
+          {{ dashboard.inventoryScope() === 'active' ? 'Active inventory' : 'Archived inventory' }}
+        </h2>
         <p class="mt-1 text-sm text-neutral-400">
-          Select a row for details, edit lifecycle details, or archive active records.
+          @if (dashboard.inventoryScope() === 'active') {
+            Select a row for details, edit lifecycle details, or archive active records.
+          } @else {
+            {{ dashboard.visibleSkills().length }} archived records visible. Select a row for details or restore it.
+          }
         </p>
       </div>
     </div>
@@ -210,27 +216,19 @@
                   }}</span>
                 </td>
                 <td class="px-4 py-3 text-right">
-                  <button
-                    type="button"
-                    class="mr-2 rounded border border-neutral-700 px-3 py-1.5 hover:border-neutral-500"
-                    (click)="startEdit(skill)"
-                  >
-                    Edit</button
-                  ><button
-                    type="button"
-                    class="rounded border border-amber-800 px-3 py-1.5 text-amber-200 hover:bg-amber-950"
-                    [disabled]="dashboard.managing()"
-                    (click)="dashboard.archiveSkill(skill)"
-                  >
-                    Archive
-                  </button>
+                  @if (skill.status === 'archived') {
+                    <button type="button" class="rounded border border-emerald-800 px-3 py-1.5 text-emerald-200 hover:bg-emerald-950" [disabled]="dashboard.managing()" (click)="dashboard.restoreSkill(skill)">Restore</button>
+                  } @else {
+                    <button type="button" class="mr-2 rounded border border-neutral-700 px-3 py-1.5 hover:border-neutral-500" (click)="startEdit(skill)">Edit</button>
+                    <button type="button" class="rounded border border-amber-800 px-3 py-1.5 text-amber-200 hover:bg-amber-950" [disabled]="dashboard.managing()" (click)="dashboard.archiveSkill(skill)">Archive</button>
+                  }
                 </td>
               }
             </tr>
           } @empty {
             <tr>
               <td colspan="4" class="px-4 py-6 text-center text-neutral-400">
-                No loaded active skill records match your search and filters.
+                No {{ dashboard.inventoryScope() }} skill records match your search and filters.
               </td>
             </tr>
           }
@@ -238,32 +236,9 @@
       </table>
     </div>
 
-    @if (dashboard.archivedSkills().length > 0) {
-      <div class="mt-6 rounded-xl border border-neutral-800 bg-neutral-900/40 p-4">
-        <h3 class="font-semibold">Archived records</h3>
-        <ul class="mt-3 divide-y divide-neutral-800">
-          @for (skill of dashboard.archivedSkills(); track skill.id) {
-            <li class="flex items-center justify-between gap-4 py-3">
-              <span
-                >{{ skill.name }}
-                <span class="ml-2 text-sm text-neutral-400">{{
-                  categoryName(skill.categoryId)
-                }}</span></span
-              ><button
-                type="button"
-                class="rounded border border-emerald-800 px-3 py-1.5 text-sm text-emerald-200 hover:bg-emerald-950"
-                [disabled]="dashboard.managing()"
-                (click)="dashboard.restoreSkill(skill)"
-              >
-                Restore
-              </button>
-            </li>
-          }
-        </ul>
-      </div>
-    }
   </section>
 
+  @if (dashboard.inventoryScope() === 'active') {
   <section
     class="mt-10 rounded-xl border border-neutral-800 bg-neutral-900/40 p-5"
     aria-labelledby="graph-heading"
@@ -296,4 +271,5 @@
       <div class="state-card mt-5">Graph visualization is available in the browser.</div>
     }
   </section>
+  }
 </section>

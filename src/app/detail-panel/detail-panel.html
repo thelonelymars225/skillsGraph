@@ -11,6 +11,9 @@
           <h2 id="skill-detail-heading" class="mt-1 text-2xl font-semibold">{{ skill.name }}</h2>
         </div>
         <div class="flex gap-2">
+          @if (skill.status === 'archived') {
+          <button type="button" class="rounded border border-emerald-800 px-3 py-2 text-sm text-emerald-200 hover:bg-emerald-950" [disabled]="dashboard.managing()" (click)="dashboard.restoreSkill(skill)">Restore</button>
+          } @else {
           <button
             type="button"
             class="rounded border border-neutral-700 px-3 py-2 text-sm hover:border-neutral-500"
@@ -26,6 +29,7 @@
           >
             Archive
           </button>
+          }
         </div>
       </div>
       <dl class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

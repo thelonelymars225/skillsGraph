@@ -2,7 +2,8 @@ import { Component, ElementRef, inject, signal, viewChild } from '@angular/core'
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ActiveSkillStatus, activeSkillStatuses } from '../core/models/dashboard-summary';
-import { DashboardFacade } from '../core/state/dashboard.facade';
+import { DashboardFacade, InventorySort } from '../core/state/dashboard.facade';
+import { buildInventoryCsv, inventoryExportFilename } from '../core/utils/inventory-export';
 
 @Component({
   selector: 'app-top-panel',
@@ -40,6 +41,27 @@ export class TopPanel {
 
   searchChanged(event: Event): void {
     this.dashboard.setSearchQuery((event.target as HTMLInputElement).value);
+  }
+
+  scopeChanged(event: Event): void {
+    this.dashboard.setInventoryScope((event.target as HTMLSelectElement).value as 'active' | 'archived');
+  }
+
+  sortChanged(event: Event): void {
+    this.dashboard.setSortOrder((event.target as HTMLSelectElement).value as InventorySort);
+  }
+
+  exportInventory(): void {
+    const categoryName = (categoryId: number) =>
+      this.dashboard.summary()?.countsByCategory.find((item) => item.categoryId === categoryId)?.categoryName
+      ?? 'Unknown category';
+    const blob = new Blob([buildInventoryCsv(this.dashboard.skills(), categoryName)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = inventoryExportFilename();
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   statusLabel(status: ActiveSkillStatus): string {

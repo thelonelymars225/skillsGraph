@@ -3,6 +3,13 @@
   aria-label="Inventory filters"
 >
   <div class="mx-auto flex max-w-6xl flex-wrap items-end gap-4">
+    <label class="flex min-w-40 flex-col gap-1 text-sm font-medium text-neutral-300">
+      Inventory scope
+      <select class="rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-neutral-100" [value]="dashboard.inventoryScope()" (change)="scopeChanged($event)">
+        <option value="active">Active inventory</option>
+        <option value="archived">Archived inventory</option>
+      </select>
+    </label>
     <label class="flex min-w-64 flex-1 flex-col gap-1 text-sm font-medium text-neutral-300">
       Search loaded skills
       <input
@@ -19,11 +26,22 @@
         class="rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-neutral-100 focus:border-emerald-500 focus:outline-none"
         [value]="dashboard.statusFilter() ?? ''"
         (change)="statusChanged($event)"
+        [disabled]="dashboard.inventoryScope() === 'archived'"
       >
         <option value="">All active statuses</option>
         @for (status of statusOptions; track status) {
           <option [value]="status">{{ statusLabel(status) }}</option>
         }
+      </select>
+    </label>
+
+    <label class="flex min-w-44 flex-col gap-1 text-sm font-medium text-neutral-300">
+      Order records
+      <select class="rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-neutral-100" [value]="dashboard.sortOrder()" (change)="sortChanged($event)">
+        <option value="name-asc">Name A–Z</option>
+        <option value="name-desc">Name Z–A</option>
+        <option value="updated-desc">Recently updated</option>
+        <option value="lifecycle">Lifecycle</option>
       </select>
     </label>
 
@@ -58,7 +76,11 @@
     >
       Add skill
     </button>
+    <button type="button" class="rounded-md border border-emerald-800 px-4 py-2 text-sm font-medium text-emerald-200 hover:bg-emerald-950" (click)="exportInventory()">
+      Export all inventory CSV
+    </button>
   </div>
+  <p class="mx-auto mt-3 max-w-6xl text-xs text-neutral-400">CSV export always includes all loaded active and archived records, regardless of filters.</p>
 
   @if (dashboard.creationMessage()) {
     <p

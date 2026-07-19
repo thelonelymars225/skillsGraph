@@ -30,6 +30,7 @@ describe('DetailPanel', () => {
             managing: signal(false),
             requestEdit: vi.fn(),
             archiveSkill: vi.fn(),
+            restoreSkill: vi.fn(),
           },
         },
       ],

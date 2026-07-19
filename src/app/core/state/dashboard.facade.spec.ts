@@ -72,6 +72,29 @@ describe('DashboardFacade', () => {
     expect(facade.selectedSkillId()).toBeNull();
   });
 
+  it('discovers archived records by text and category and sorts deterministically', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: DashboardApi, useValue: { getSummary: vi.fn().mockReturnValue(of(summary)), getSkills: vi.fn().mockReturnValue(of([])) } }],
+    });
+    const facade = TestBed.inject(DashboardFacade);
+    facade.skills.set([
+      { id: 3, name: 'Zulu', categoryId: 7, status: 'archived', createdAt: '', updatedAt: '2026-01-01', archivedAt: 'x' },
+      { id: 2, name: 'Alpha', categoryId: 7, status: 'archived', createdAt: '', updatedAt: '2026-02-01', archivedAt: 'x' },
+      { id: 1, name: 'Active', categoryId: 7, status: 'learning', createdAt: '', updatedAt: '2026-03-01', archivedAt: null },
+    ]);
+    facade.setInventoryScope('archived');
+    facade.categoryFilter.set(7);
+    facade.setSortOrder('updated-desc');
+
+    expect(facade.visibleSkills().map((skill) => skill.id)).toEqual([2, 3]);
+    facade.selectSkill(2);
+    facade.setSortOrder('name-desc');
+    expect(facade.visibleSkills().map((skill) => skill.id)).toEqual([3, 2]);
+    expect(facade.selectedSkill()?.id).toBe(2);
+    facade.setSearchQuery('zulu');
+    expect(facade.visibleSkills().map((skill) => skill.id)).toEqual([3]);
+  });
+
   it('loads summary and reloads visible count when filters change', () => {
     const getSummary = vi.fn().mockReturnValue(of(summary));
     const createSkill = vi.fn();
