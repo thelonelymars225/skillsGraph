@@ -5,6 +5,17 @@ import { DashboardApi } from '../api/dashboard-api';
 import { ActiveSkillStatus, DashboardFilters, DashboardSummary } from '../models/dashboard-summary';
 import { Skill, SkillCreateInput, SkillUpdateInput } from '../models/skill';
 
+export type InventoryScope = 'active' | 'archived';
+export type InventorySort = 'name-asc' | 'name-desc' | 'updated-desc' | 'lifecycle';
+
+const lifecycleOrder: Record<ActiveSkillStatus | 'archived', number> = {
+  wishlist: 0,
+  learning: 1,
+  practiced: 2,
+  paused: 3,
+  archived: 4,
+};
+
 @Injectable({ providedIn: 'root' })
 export class DashboardFacade {
   private readonly api = inject(DashboardApi);
@@ -16,6 +27,8 @@ export class DashboardFacade {
   readonly statusFilter = signal<ActiveSkillStatus | null>(null);
   readonly categoryFilter = signal<number | null>(null);
   readonly searchQuery = signal('');
+  readonly inventoryScope = signal<InventoryScope>('active');
+  readonly sortOrder = signal<InventorySort>('name-asc');
   readonly selectedSkillId = signal<number | null>(null);
   readonly editRequestedId = signal<number | null>(null);
   readonly creating = signal(false);
@@ -35,12 +48,13 @@ export class DashboardFacade {
     const query = this.searchQuery().trim().toLocaleLowerCase();
     const status = this.statusFilter();
     const categoryId = this.categoryFilter();
-    return this.activeSkills().filter(
+    const candidates = this.inventoryScope() === 'archived' ? this.archivedSkills() : this.activeSkills();
+    return candidates.filter(
       (skill) =>
-        (status === null || skill.status === status) &&
+        (this.inventoryScope() === 'archived' || status === null || skill.status === status) &&
         (categoryId === null || skill.categoryId === categoryId) &&
         (query.length === 0 || skill.name.toLocaleLowerCase().includes(query)),
-    );
+    ).sort((left, right) => this.compareSkills(left, right));
   });
   readonly selectedSkill = computed(() => {
     const selectedId = this.selectedSkillId();
@@ -146,6 +160,15 @@ export class DashboardFacade {
     this.searchQuery.set(query);
   }
 
+  setInventoryScope(scope: InventoryScope): void {
+    this.inventoryScope.set(scope);
+    if (scope === 'archived') this.statusFilter.set(null);
+  }
+
+  setSortOrder(order: InventorySort): void {
+    this.sortOrder.set(order);
+  }
+
   selectSkill(skillId: number): void {
     this.selectedSkillId.set(skillId);
   }
@@ -194,6 +217,22 @@ export class DashboardFacade {
       status: this.statusFilter(),
       categoryId: this.categoryFilter(),
     };
+  }
+
+  private compareSkills(left: Skill, right: Skill): number {
+    const idTieBreak = left.id - right.id;
+    switch (this.sortOrder()) {
+      case 'name-desc':
+        return right.name.localeCompare(left.name, undefined, { sensitivity: 'base' }) || idTieBreak;
+      case 'updated-desc':
+        return right.updatedAt.localeCompare(left.updatedAt) || idTieBreak;
+      case 'lifecycle':
+        return lifecycleOrder[left.status] - lifecycleOrder[right.status]
+          || left.name.localeCompare(right.name, undefined, { sensitivity: 'base' })
+          || idTieBreak;
+      default:
+        return left.name.localeCompare(right.name, undefined, { sensitivity: 'base' }) || idTieBreak;
+    }
   }
 }
 

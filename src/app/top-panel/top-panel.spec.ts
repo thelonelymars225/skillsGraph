@@ -20,10 +20,15 @@ describe('TopPanel', () => {
     statusFilter: signal(null),
     categoryFilter: signal(null),
     searchQuery: signal(''),
+    inventoryScope: signal<'active' | 'archived'>('active'),
+    sortOrder: signal('name-asc'),
+    skills: signal([]),
     filtersActive: signal(false),
     setStatusFilter: vi.fn(),
     setCategoryFilter: vi.fn(),
     setSearchQuery: vi.fn(),
+    setInventoryScope: vi.fn(),
+    setSortOrder: vi.fn(),
     clearFilters: vi.fn(),
     creating: signal(false),
     createError: signal<string | null>(null),
@@ -67,11 +72,17 @@ describe('TopPanel', () => {
     );
 
     expect(options).toEqual([
+      'Active inventory',
+      'Archived inventory',
       'All active statuses',
       'Wishlist',
       'Learning',
       'Practiced',
       'Paused',
+      'Name A–Z',
+      'Name Z–A',
+      'Recently updated',
+      'Lifecycle',
       'All categories',
       'Architecture',
     ]);
@@ -109,7 +120,7 @@ describe('TopPanel', () => {
   it('focuses the name field after render and traps forward and reverse tabbing', () => {
     vi.useFakeTimers();
     try {
-      const trigger = fixture.nativeElement.querySelector('button:last-child') as HTMLButtonElement;
+      const trigger = fixture.nativeElement.querySelector('#add-skill-button') as HTMLButtonElement;
       trigger.click();
       fixture.detectChanges();
       vi.runOnlyPendingTimers();
@@ -174,7 +185,7 @@ describe('TopPanel', () => {
 
   it('restores trigger focus after cancel, Escape, close, and successful creation', async () => {
     const open = async (): Promise<void> => {
-      const trigger = fixture.nativeElement.querySelector('button:last-child') as HTMLButtonElement;
+      const trigger = fixture.nativeElement.querySelector('#add-skill-button') as HTMLButtonElement;
       trigger.click();
       fixture.detectChanges();
       await fixture.whenStable();
@@ -182,7 +193,7 @@ describe('TopPanel', () => {
     const assertFocusRestored = async (): Promise<void> => {
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('button:last-child'));
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#add-skill-button'));
     };
 
     await open();

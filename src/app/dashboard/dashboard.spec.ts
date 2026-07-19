@@ -30,6 +30,8 @@ describe('Dashboard', () => {
     filtersActive: signal(false),
     serverFiltersActive: signal(false),
     searchQuery: signal(''),
+    inventoryScope: signal<'active' | 'archived'>('active'),
+    sortOrder: signal('name-asc'),
     managementMessage: signal<string | null>(null),
     managementError: signal<string | null>(null),
     skills: signal([]),
