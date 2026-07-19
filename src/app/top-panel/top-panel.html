@@ -41,6 +41,7 @@
     </button>
 
     <button
+      id="add-skill-button"
       type="button"
       class="ml-auto rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-400"
       (click)="openCreateForm()"
@@ -63,8 +64,10 @@
   <div
     class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
     (keydown.escape)="closeCreateForm()"
+    (keydown)="trapDialogFocus($event)"
   >
     <section
+      #createDialog
       class="w-full max-w-lg rounded-xl border border-neutral-700 bg-neutral-900 p-6 shadow-2xl"
       role="dialog"
       aria-modal="true"
@@ -92,6 +95,7 @@
         <div>
           <label for="skill-name" class="block text-sm font-medium text-neutral-200">Name</label>
           <input
+            #skillNameInput
             id="skill-name"
             type="text"
             formControlName="name"

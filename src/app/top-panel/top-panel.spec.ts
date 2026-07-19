@@ -104,6 +104,34 @@ describe('TopPanel', () => {
     expect(categories).toEqual(['Choose a category', 'Architecture']);
   });
 
+  it('focuses the name field after render and traps forward and reverse tabbing', () => {
+    vi.useFakeTimers();
+    try {
+      const trigger = fixture.nativeElement.querySelector('button:last-child') as HTMLButtonElement;
+      trigger.click();
+      fixture.detectChanges();
+      vi.runOnlyPendingTimers();
+
+      const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+      const nameInput = fixture.nativeElement.querySelector('#skill-name') as HTMLInputElement;
+      const submit = dialog.querySelector('button[type="submit"]') as HTMLButtonElement;
+      expect(document.activeElement).toBe(nameInput);
+
+      submit.focus();
+      submit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      expect(document.activeElement).toBe(dialog.querySelector('button'));
+
+      const firstButton = dialog.querySelector('button') as HTMLButtonElement;
+      firstButton.focus();
+      firstButton.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }),
+      );
+      expect(document.activeElement).toBe(submit);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('validates required fields before creating', () => {
     component.openCreateForm();
     component.submitCreateForm();
@@ -140,5 +168,46 @@ describe('TopPanel', () => {
       categoryId: null,
       status: 'wishlist',
     });
+  });
+
+  it('restores trigger focus after cancel, Escape, close, and successful creation', async () => {
+    const open = async (): Promise<void> => {
+      const trigger = fixture.nativeElement.querySelector('button:last-child') as HTMLButtonElement;
+      trigger.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    const assertFocusRestored = async (): Promise<void> => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('button:last-child'));
+    };
+
+    await open();
+    const cancel = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '[role="dialog"] button',
+      ) as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Cancel') as HTMLButtonElement;
+    cancel.click();
+    await assertFocusRestored();
+
+    await open();
+    const nameInput = fixture.nativeElement.querySelector('#skill-name') as HTMLInputElement;
+    nameInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await assertFocusRestored();
+
+    await open();
+    const close = fixture.nativeElement.querySelector(
+      '[aria-label="Close add skill form"]',
+    ) as HTMLButtonElement;
+    close.click();
+    await assertFocusRestored();
+
+    dashboard.createSkill.mockImplementation((_input, onSuccess) => onSuccess({}));
+    await open();
+    component.createForm.setValue({ name: 'API design', categoryId: 7, status: 'wishlist' });
+    component.submitCreateForm();
+    await assertFocusRestored();
   });
 });
