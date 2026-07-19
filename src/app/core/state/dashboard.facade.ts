@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 
 import { DashboardApi } from '../api/dashboard-api';
 import { ActiveSkillStatus, DashboardFilters, DashboardSummary } from '../models/dashboard-summary';
@@ -15,6 +15,9 @@ export class DashboardFacade {
   readonly error = signal<string | null>(null);
   readonly statusFilter = signal<ActiveSkillStatus | null>(null);
   readonly categoryFilter = signal<number | null>(null);
+  readonly searchQuery = signal('');
+  readonly selectedSkillId = signal<number | null>(null);
+  readonly editRequestedId = signal<number | null>(null);
   readonly creating = signal(false);
   readonly createError = signal<string | null>(null);
   readonly creationMessage = signal<string | null>(null);
@@ -22,11 +25,47 @@ export class DashboardFacade {
   readonly managing = signal(false);
   readonly managementError = signal<string | null>(null);
   readonly managementMessage = signal<string | null>(null);
-  readonly activeSkills = computed(() => this.skills().filter((skill) => skill.status !== 'archived'));
-  readonly archivedSkills = computed(() => this.skills().filter((skill) => skill.status === 'archived'));
+  readonly activeSkills = computed(() =>
+    this.skills().filter((skill) => skill.status !== 'archived'),
+  );
+  readonly archivedSkills = computed(() =>
+    this.skills().filter((skill) => skill.status === 'archived'),
+  );
+  readonly visibleSkills = computed(() => {
+    const query = this.searchQuery().trim().toLocaleLowerCase();
+    const status = this.statusFilter();
+    const categoryId = this.categoryFilter();
+    return this.activeSkills().filter(
+      (skill) =>
+        (status === null || skill.status === status) &&
+        (categoryId === null || skill.categoryId === categoryId) &&
+        (query.length === 0 || skill.name.toLocaleLowerCase().includes(query)),
+    );
+  });
+  readonly selectedSkill = computed(() => {
+    const selectedId = this.selectedSkillId();
+    return selectedId === null
+      ? null
+      : (this.visibleSkills().find((skill) => skill.id === selectedId) ?? null);
+  });
   readonly filtersActive = computed(
+    () =>
+      this.statusFilter() !== null ||
+      this.categoryFilter() !== null ||
+      this.searchQuery().trim().length > 0,
+  );
+  readonly serverFiltersActive = computed(
     () => this.statusFilter() !== null || this.categoryFilter() !== null,
   );
+
+  constructor() {
+    effect(() => {
+      const selectedId = this.selectedSkillId();
+      if (selectedId !== null && !this.visibleSkills().some((skill) => skill.id === selectedId)) {
+        this.selectedSkillId.set(null);
+      }
+    });
+  }
 
   load(): void {
     const requestVersion = ++this.requestVersion;
@@ -103,9 +142,22 @@ export class DashboardFacade {
     this.load();
   }
 
+  setSearchQuery(query: string): void {
+    this.searchQuery.set(query);
+  }
+
+  selectSkill(skillId: number): void {
+    this.selectedSkillId.set(skillId);
+  }
+
+  requestEdit(skillId: number): void {
+    this.editRequestedId.set(skillId);
+  }
+
   clearFilters(): void {
     this.statusFilter.set(null);
     this.categoryFilter.set(null);
+    this.searchQuery.set('');
     this.load();
   }
 
@@ -146,7 +198,8 @@ export class DashboardFacade {
 }
 
 function managementErrorMessage(status: number): string {
-  if (status === 409) return 'That name belongs to another active skill. Rename it before continuing.';
+  if (status === 409)
+    return 'That name belongs to another active skill. Rename it before continuing.';
   if (status === 404) return 'The skill or category no longer exists. Refresh and try again.';
   if (status === 422) return 'Check the skill details and try again.';
   if (status === 0) return 'The server could not be reached. Check the connection and try again.';

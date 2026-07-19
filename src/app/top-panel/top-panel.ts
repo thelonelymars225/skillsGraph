@@ -38,6 +38,10 @@ export class TopPanel {
     this.dashboard.setCategoryFilter(value ? Number(value) : null);
   }
 
+  searchChanged(event: Event): void {
+    this.dashboard.setSearchQuery((event.target as HTMLInputElement).value);
+  }
+
   statusLabel(status: ActiveSkillStatus): string {
     return status.charAt(0).toUpperCase() + status.slice(1);
   }
