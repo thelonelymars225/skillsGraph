@@ -1,10 +1,11 @@
-<main class="flex min-h-screen flex-col bg-neutral-950">
-<div class="w-full h-20 bg-neutral-900 border-b border-neutral-800 flex items-center shrink-0">
- <h1 class="!text-neutral-300 flex items-center ml-4 text-2xl font-semibold">Skills Graph</h1>
-</div>
-<app-top-panel />
-<div class="flex flex-1 min-h-0 w-full">
-    <app-dashboard />
-    <app-detail-panel />
-</div>
+<main class="min-h-screen bg-neutral-950 text-neutral-100">
+  <header class="border-b border-neutral-800 bg-neutral-900 px-6 py-5">
+    <p class="text-sm font-medium uppercase tracking-[0.18em] text-emerald-400">SkillGraph</p>
+    <h1 class="mt-1 text-2xl font-semibold text-neutral-100">Skill inventory</h1>
+    <p class="mt-1 text-sm text-neutral-400">
+      An accurate view of every active and archived skill record.
+    </p>
+  </header>
+  <app-top-panel />
+  <app-dashboard />
 </main>

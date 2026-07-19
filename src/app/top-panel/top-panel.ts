@@ -1,33 +1,28 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { ButtonModule } from 'primeng/button';
+import { Component, inject } from '@angular/core';
 
-export type SkillFilter = 'wishlist' | 'practiced' | 'all';
-export type SkillCategory = 'frontend' | 'backend' | 'devops' | 'tools' | 'data' | 'all';
+import { ActiveSkillStatus, activeSkillStatuses } from '../core/models/dashboard-summary';
+import { DashboardFacade } from '../core/state/dashboard.facade';
 
 @Component({
   selector: 'app-top-panel',
-  imports: [FormsModule, SelectButtonModule, ButtonModule],
   templateUrl: './top-panel.html',
   styleUrl: './top-panel.css',
 })
 export class TopPanel {
-  options = [
-    { label: 'Wishlist', value: 'wishlist' as const },
-    { label: 'Practiced', value: 'practiced' as const },
-    { label: 'All', value: 'all' as const },
-  ];
-  skilloptions= [
-    {label: 'Frontend', value: 'frontend' as const},
-    {label: 'Backend', value: 'backend' as const},
-    {label: 'DevOps', value: 'devops' as const},
-    {label: 'Tools', value: 'tools' as const},
-    {label: 'Data', value: 'data' as const},
-    {label: 'All', value: 'all' as const},
-  ]
+  readonly dashboard = inject(DashboardFacade);
+  readonly statusOptions = activeSkillStatuses;
 
-  // Store the selected value (string), not the whole option object
-  selectedFilter = signal<SkillFilter>('all');
-  selectedSkillCategory = signal<SkillCategory>('frontend');
+  statusChanged(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.dashboard.setStatusFilter((value || null) as ActiveSkillStatus | null);
+  }
+
+  categoryChanged(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.dashboard.setCategoryFilter(value ? Number(value) : null);
+  }
+
+  statusLabel(status: ActiveSkillStatus): string {
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  }
 }

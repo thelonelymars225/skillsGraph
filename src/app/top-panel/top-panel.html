@@ -1,14 +1,43 @@
-<div
-  class="w-full h-full flex items-start justify-start flex-col gap-2 px-4 py-2 bg-neutral-900 border-b border-neutral-800">
-  <p-selectButton [options]="options" optionLabel="label" optionValue="value" [ngModel]="selectedFilter()"
-    (ngModelChange)="selectedFilter.set($event)" aria-labelledby="basic" />
-  <div class="w-full h-full flex flex-row gap-2">
+<section
+  class="border-b border-neutral-800 bg-neutral-900/70 px-6 py-4"
+  aria-label="Inventory filters"
+>
+  <div class="mx-auto flex max-w-6xl flex-wrap items-end gap-4">
+    <label class="flex min-w-48 flex-col gap-1 text-sm font-medium text-neutral-300">
+      Lifecycle status
+      <select
+        class="rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-neutral-100 focus:border-emerald-500 focus:outline-none"
+        [value]="dashboard.statusFilter() ?? ''"
+        (change)="statusChanged($event)"
+      >
+        <option value="">All active statuses</option>
+        @for (status of statusOptions; track status) {
+          <option [value]="status">{{ statusLabel(status) }}</option>
+        }
+      </select>
+    </label>
 
-    <p-selectButton [options]="skilloptions" optionLabel="label" optionValue="value" [ngModel]="selectedSkillCategory()"
-      (ngModelChange)="selectedSkillCategory.set($event)" aria-labelledby="basic" />
-    <div class="w-full h-full flex flex-row">
-      <p-button label="Add Skill" />
-    </div>
+    <label class="flex min-w-48 flex-col gap-1 text-sm font-medium text-neutral-300">
+      Category
+      <select
+        class="rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-neutral-100 focus:border-emerald-500 focus:outline-none"
+        [value]="dashboard.categoryFilter() ?? ''"
+        (change)="categoryChanged($event)"
+      >
+        <option value="">All categories</option>
+        @for (category of dashboard.summary()?.countsByCategory ?? []; track category.categoryId) {
+          <option [value]="category.categoryId">{{ category.categoryName }}</option>
+        }
+      </select>
+    </label>
+
+    <button
+      type="button"
+      class="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-200 hover:border-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
+      [disabled]="!dashboard.filtersActive() || dashboard.loading()"
+      (click)="dashboard.clearFilters()"
+    >
+      Clear filters
+    </button>
   </div>
-
-</div>
+</section>
