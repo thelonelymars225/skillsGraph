@@ -23,6 +23,12 @@ describe('TopPanel', () => {
     setStatusFilter: vi.fn(),
     setCategoryFilter: vi.fn(),
     clearFilters: vi.fn(),
+    creating: signal(false),
+    createError: signal<string | null>(null),
+    creationMessage: signal<string | null>(null),
+    clearCreateFeedback: vi.fn(),
+    dismissCreateError: vi.fn(),
+    createSkill: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -32,6 +38,12 @@ describe('TopPanel', () => {
     dashboard.setStatusFilter.mockClear();
     dashboard.setCategoryFilter.mockClear();
     dashboard.clearFilters.mockClear();
+    dashboard.creating.set(false);
+    dashboard.createError.set(null);
+    dashboard.creationMessage.set(null);
+    dashboard.clearCreateFeedback.mockClear();
+    dashboard.dismissCreateError.mockClear();
+    dashboard.createSkill.mockClear();
     await TestBed.configureTestingModule({
       imports: [TopPanel],
       providers: [{ provide: DashboardFacade, useValue: dashboard }],
@@ -69,5 +81,64 @@ describe('TopPanel', () => {
 
     expect(dashboard.setStatusFilter).toHaveBeenCalledWith('paused');
     expect(dashboard.setCategoryFilter).toHaveBeenCalledWith(7);
+  });
+
+  it('opens an accessible form with wishlist as the default', () => {
+    const addButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Add skill');
+    addButton?.click();
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    const status = fixture.nativeElement.querySelector('#skill-status') as HTMLSelectElement;
+    const categories = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '#skill-category option',
+      ) as NodeListOf<HTMLOptionElement>,
+      (option) => option.textContent?.trim(),
+    );
+
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(status.value).toBe('wishlist');
+    expect(categories).toEqual(['Choose a category', 'Architecture']);
+  });
+
+  it('validates required fields before creating', () => {
+    component.openCreateForm();
+    component.submitCreateForm();
+    fixture.detectChanges();
+
+    expect(dashboard.createSkill).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Enter a skill name.');
+    expect(fixture.nativeElement.textContent).toContain('Choose a category.');
+  });
+
+  it('preserves values on failure and closes and resets only after success', () => {
+    component.openCreateForm();
+    component.createForm.setValue({ name: 'API design', categoryId: 7, status: 'learning' });
+    dashboard.createSkill.mockImplementation((_input, onSuccess) => {
+      dashboard.createError.set('A conflict occurred.');
+      void onSuccess;
+    });
+
+    component.submitCreateForm();
+    fixture.detectChanges();
+    expect(component.createOpen()).toBe(true);
+    expect(component.createForm.getRawValue()).toEqual({
+      name: 'API design',
+      categoryId: 7,
+      status: 'learning',
+    });
+    expect(fixture.nativeElement.textContent).toContain('A conflict occurred.');
+
+    dashboard.createSkill.mockImplementation((_input, onSuccess) => onSuccess({}));
+    component.submitCreateForm();
+    expect(component.createOpen()).toBe(false);
+    expect(component.createForm.getRawValue()).toEqual({
+      name: '',
+      categoryId: null,
+      status: 'wishlist',
+    });
   });
 });
