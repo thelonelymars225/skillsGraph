@@ -4,7 +4,7 @@ import { map, Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../config/api-config';
 import { ActiveSkillStatus, DashboardFilters, DashboardSummary } from '../models/dashboard-summary';
-import { Skill, SkillCreateInput } from '../models/skill';
+import { Skill, SkillCreateInput, SkillUpdateInput } from '../models/skill';
 
 interface DashboardSummaryDto {
   total_active_skills: number;
@@ -22,9 +22,10 @@ interface SkillDto {
   id: number;
   name: string;
   category_id: number;
-  status: ActiveSkillStatus;
+  status: ActiveSkillStatus | 'archived';
   created_at: string;
   updated_at: string;
+  archived_at: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -55,6 +56,36 @@ export class DashboardApi {
       })
       .pipe(map(mapSkill));
   }
+
+  getSkills(): Observable<Skill[]> {
+    return this.http
+      .get<SkillDto[]>(`${this.apiBaseUrl}/skills`, {
+        params: new HttpParams().set('include_archived', true),
+      })
+      .pipe(map((skills) => skills.map(mapSkill)));
+  }
+
+  updateSkill(skillId: number, skill: SkillUpdateInput): Observable<Skill> {
+    return this.http
+      .put<SkillDto>(`${this.apiBaseUrl}/skills/${skillId}`, {
+        name: skill.name,
+        category_id: skill.categoryId,
+        status: skill.status,
+      })
+      .pipe(map(mapSkill));
+  }
+
+  archiveSkill(skillId: number): Observable<Skill> {
+    return this.http
+      .post<SkillDto>(`${this.apiBaseUrl}/skills/${skillId}/archive`, {})
+      .pipe(map(mapSkill));
+  }
+
+  restoreSkill(skillId: number): Observable<Skill> {
+    return this.http
+      .post<SkillDto>(`${this.apiBaseUrl}/skills/${skillId}/restore`, {})
+      .pipe(map(mapSkill));
+  }
 }
 
 function mapDashboardSummary(dto: DashboardSummaryDto): DashboardSummary {
@@ -79,5 +110,6 @@ function mapSkill(dto: SkillDto): Skill {
     status: dto.status,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
+    archivedAt: dto.archived_at,
   };
 }

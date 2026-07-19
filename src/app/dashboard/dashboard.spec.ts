@@ -28,6 +28,15 @@ describe('Dashboard', () => {
     loading: signal(false),
     error: signal<string | null>(null),
     filtersActive: signal(false),
+    managementMessage: signal<string | null>(null),
+    managementError: signal<string | null>(null),
+    activeSkills: signal([]),
+    archivedSkills: signal([]),
+    managing: signal(false),
+    clearManagementFeedback: vi.fn(),
+    updateSkill: vi.fn(),
+    archiveSkill: vi.fn(),
+    restoreSkill: vi.fn(),
     load: vi.fn(),
   };
 
@@ -36,6 +45,8 @@ describe('Dashboard', () => {
     dashboard.loading.set(false);
     dashboard.error.set(null);
     dashboard.filtersActive.set(false);
+    dashboard.managementMessage.set(null);
+    dashboard.managementError.set(null);
     dashboard.load.mockClear();
     await TestBed.configureTestingModule({
       imports: [Dashboard],

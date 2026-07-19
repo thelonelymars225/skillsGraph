@@ -82,4 +82,55 @@
       </div>
     }
   }
+
+
+  <section class="mt-10" aria-labelledby="manage-skills-heading">
+    <div class="mb-4 flex items-end justify-between gap-4">
+      <div>
+        <h2 id="manage-skills-heading" class="text-xl font-semibold">Manage skill records</h2>
+        <p class="mt-1 text-sm text-neutral-400">Edit lifecycle details, archive active records, or restore retained records.</p>
+      </div>
+    </div>
+
+    @if (dashboard.managementMessage()) {
+      <p class="mb-4 rounded-md border border-emerald-800 bg-emerald-950/50 px-4 py-3 text-sm text-emerald-100" role="status">{{ dashboard.managementMessage() }}</p>
+    }
+    @if (dashboard.managementError()) {
+      <p class="mb-4 rounded-md border border-red-900 bg-red-950/50 px-4 py-3 text-sm text-red-100" role="alert">{{ dashboard.managementError() }}</p>
+    }
+
+    <div class="overflow-x-auto rounded-xl border border-neutral-800">
+      <table class="w-full min-w-[720px] text-left text-sm">
+        <thead class="bg-neutral-900 text-neutral-300">
+          <tr><th class="px-4 py-3">Skill</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Lifecycle</th><th class="px-4 py-3 text-right">Actions</th></tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-800">
+          @for (skill of dashboard.activeSkills(); track skill.id) {
+            <tr class="bg-neutral-950/60">
+              @if (editingId() === skill.id) {
+                <td class="px-4 py-3"><label class="sr-only" [for]="'edit-name-' + skill.id">Skill name</label><input [id]="'edit-name-' + skill.id" class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5" [formControl]="editForm.controls.name" /></td>
+                <td class="px-4 py-3"><label class="sr-only" [for]="'edit-category-' + skill.id">Category</label><select [id]="'edit-category-' + skill.id" class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5" [formControl]="editForm.controls.categoryId">@for (category of dashboard.summary()?.countsByCategory ?? []; track category.categoryId) {<option [ngValue]="category.categoryId">{{ category.categoryName }}</option>}</select></td>
+                <td class="px-4 py-3"><label class="sr-only" [for]="'edit-status-' + skill.id">Lifecycle status</label><select [id]="'edit-status-' + skill.id" class="w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5" [formControl]="editForm.controls.status">@for (status of statusOptions; track status) {<option [value]="status">{{ statusLabel(status) }}</option>}</select></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="mr-2 rounded bg-emerald-600 px-3 py-1.5 font-medium" [disabled]="dashboard.managing()" (click)="saveEdit(skill.id)">Save</button><button type="button" class="rounded border border-neutral-700 px-3 py-1.5" [disabled]="dashboard.managing()" (click)="cancelEdit()">Cancel</button></td>
+              } @else {
+                <td class="px-4 py-3 font-medium">{{ skill.name }}</td><td class="px-4 py-3 text-neutral-300">{{ categoryName(skill.categoryId) }}</td><td class="px-4 py-3"><span class="rounded-full bg-neutral-800 px-2 py-1">{{ statusLabel(skill.status) }}</span></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="mr-2 rounded border border-neutral-700 px-3 py-1.5 hover:border-neutral-500" (click)="startEdit(skill)">Edit</button><button type="button" class="rounded border border-amber-800 px-3 py-1.5 text-amber-200 hover:bg-amber-950" [disabled]="dashboard.managing()" (click)="dashboard.archiveSkill(skill)">Archive</button></td>
+              }
+            </tr>
+          } @empty { <tr><td colspan="4" class="px-4 py-6 text-center text-neutral-400">No active skill records.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+
+    @if (dashboard.archivedSkills().length > 0) {
+      <div class="mt-6 rounded-xl border border-neutral-800 bg-neutral-900/40 p-4">
+        <h3 class="font-semibold">Archived records</h3>
+        <ul class="mt-3 divide-y divide-neutral-800">
+          @for (skill of dashboard.archivedSkills(); track skill.id) {
+            <li class="flex items-center justify-between gap-4 py-3"><span>{{ skill.name }} <span class="ml-2 text-sm text-neutral-400">{{ categoryName(skill.categoryId) }}</span></span><button type="button" class="rounded border border-emerald-800 px-3 py-1.5 text-sm text-emerald-200 hover:bg-emerald-950" [disabled]="dashboard.managing()" (click)="dashboard.restoreSkill(skill)">Restore</button></li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
 </section>
