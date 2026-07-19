@@ -3,7 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 
 import { DashboardApi } from '../api/dashboard-api';
 import { ActiveSkillStatus, DashboardFilters, DashboardSummary } from '../models/dashboard-summary';
-import { Skill, SkillCreateInput } from '../models/skill';
+import { Skill, SkillCreateInput, SkillUpdateInput } from '../models/skill';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardFacade {
@@ -18,6 +18,12 @@ export class DashboardFacade {
   readonly creating = signal(false);
   readonly createError = signal<string | null>(null);
   readonly creationMessage = signal<string | null>(null);
+  readonly skills = signal<Skill[]>([]);
+  readonly managing = signal(false);
+  readonly managementError = signal<string | null>(null);
+  readonly managementMessage = signal<string | null>(null);
+  readonly activeSkills = computed(() => this.skills().filter((skill) => skill.status !== 'archived'));
+  readonly archivedSkills = computed(() => this.skills().filter((skill) => skill.status === 'archived'));
   readonly filtersActive = computed(
     () => this.statusFilter() !== null || this.categoryFilter() !== null,
   );
@@ -37,6 +43,52 @@ export class DashboardFacade {
         if (requestVersion !== this.requestVersion) return;
         this.error.set('The skill inventory could not be loaded.');
         this.loading.set(false);
+      },
+    });
+    this.api.getSkills().subscribe({
+      next: (skills) => this.skills.set(skills),
+      error: () => this.managementError.set('Skill records could not be loaded.'),
+    });
+  }
+
+  updateSkill(skillId: number, update: SkillUpdateInput, onSuccess: () => void): void {
+    this.runManagement(
+      this.api.updateSkill(skillId, update),
+      (skill) => `“${skill.name}” was updated.`,
+      onSuccess,
+    );
+  }
+
+  archiveSkill(skill: Skill): void {
+    this.runManagement(this.api.archiveSkill(skill.id), () => `“${skill.name}” was archived.`);
+  }
+
+  restoreSkill(skill: Skill): void {
+    this.runManagement(this.api.restoreSkill(skill.id), () => `“${skill.name}” was restored.`);
+  }
+
+  clearManagementFeedback(): void {
+    this.managementError.set(null);
+    this.managementMessage.set(null);
+  }
+
+  private runManagement(
+    request: import('rxjs').Observable<Skill>,
+    message: (skill: Skill) => string,
+    onSuccess: () => void = () => undefined,
+  ): void {
+    this.managing.set(true);
+    this.clearManagementFeedback();
+    request.subscribe({
+      next: (skill) => {
+        this.managing.set(false);
+        this.managementMessage.set(message(skill));
+        onSuccess();
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.managing.set(false);
+        this.managementError.set(managementErrorMessage(error.status));
       },
     });
   }
@@ -91,6 +143,14 @@ export class DashboardFacade {
       categoryId: this.categoryFilter(),
     };
   }
+}
+
+function managementErrorMessage(status: number): string {
+  if (status === 409) return 'That name belongs to another active skill. Rename it before continuing.';
+  if (status === 404) return 'The skill or category no longer exists. Refresh and try again.';
+  if (status === 422) return 'Check the skill details and try again.';
+  if (status === 0) return 'The server could not be reached. Check the connection and try again.';
+  return 'The skill change could not be saved. Try again.';
 }
 
 function createSkillErrorMessage(status: number): string {

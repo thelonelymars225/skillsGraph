@@ -19,7 +19,7 @@ describe('DashboardFacade', () => {
     const getSummary = vi.fn().mockReturnValue(of(summary));
     const createSkill = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill } }],
+      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) } }],
     });
     const facade = TestBed.inject(DashboardFacade);
 
@@ -48,7 +48,7 @@ describe('DashboardFacade', () => {
       .mockReturnValueOnce(throwError(() => new Error('private server detail')))
       .mockReturnValueOnce(of({ ...summary, visibleSkillCount: 1 }));
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill: vi.fn() } }],
+      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill: vi.fn(), getSkills: vi.fn().mockReturnValue(of([])) } }],
     });
     const facade = TestBed.inject(DashboardFacade);
 
@@ -76,7 +76,7 @@ describe('DashboardFacade', () => {
     const createSkill = vi.fn().mockReturnValue(of(created));
     const onSuccess = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill } }],
+      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) } }],
     });
     const facade = TestBed.inject(DashboardFacade);
     facade.statusFilter.set('learning');
@@ -108,7 +108,7 @@ describe('DashboardFacade', () => {
       .fn()
       .mockReturnValue(throwError(() => ({ status, error: { detail: 'private detail' } })));
     TestBed.configureTestingModule({
-      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill } }],
+      providers: [{ provide: DashboardApi, useValue: { getSummary, createSkill, getSkills: vi.fn().mockReturnValue(of([])) } }],
     });
     const facade = TestBed.inject(DashboardFacade);
     facade.summary.set(summary);
