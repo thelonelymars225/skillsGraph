@@ -1,5 +1,85 @@
-<div class="h-full min-h-[500px] border border-neutral-800">
-  @if (showChart()) {
-    <div echarts [options]="chartOption" class="chart-host"></div>
+<section class="mx-auto max-w-6xl px-6 py-8" aria-labelledby="inventory-heading" aria-live="polite">
+  <div class="mb-6 flex items-center justify-between gap-4">
+    <div>
+      <h2 id="inventory-heading" class="text-xl font-semibold">Inventory summary</h2>
+      <p class="mt-1 text-sm text-neutral-400">
+        Counts represent persisted skill records, not practice time.
+      </p>
+    </div>
+    @if (dashboard.loading() && dashboard.summary()) {
+      <span class="text-sm text-neutral-400">Updating visible count…</span>
+    }
+  </div>
+
+  @if (dashboard.loading() && !dashboard.summary()) {
+    <div class="state-card" role="status">Loading skill inventory…</div>
+  } @else if (dashboard.error()) {
+    <div class="state-card" role="alert">
+      <p>{{ dashboard.error() }}</p>
+      <button type="button" class="retry-button" (click)="dashboard.load()">Try again</button>
+    </div>
+  } @else if (dashboard.summary(); as summary) {
+    @if (summary.totalActiveSkills === 0 && summary.archivedSkillCount === 0) {
+      <div class="state-card">
+        <h3 class="text-lg font-semibold">No skill records yet</h3>
+        <p class="mt-2 text-neutral-400">
+          Inventory totals will appear here after skills are added.
+        </p>
+      </div>
+    } @else {
+      <div class="metrics-grid">
+        <article class="metric-card">
+          <p class="metric-label">Total active skills</p>
+          <p class="metric-value">{{ summary.totalActiveSkills }}</p>
+          <p class="metric-help">All non-archived skill records</p>
+        </article>
+        <article class="metric-card">
+          <p class="metric-label">Archived skills</p>
+          <p class="metric-value">{{ summary.archivedSkillCount }}</p>
+          <p class="metric-help">Retained outside the active inventory</p>
+        </article>
+        <article class="metric-card metric-card-visible">
+          <p class="metric-label">Visible skills (filtered)</p>
+          <p class="metric-value">{{ summary.visibleSkillCount }}</p>
+          <p class="metric-help">
+            {{ dashboard.filtersActive() ? 'Matches the selected filters' : 'No filters applied' }}
+          </p>
+        </article>
+      </div>
+
+      @if (dashboard.filtersActive() && summary.visibleSkillCount === 0) {
+        <div class="mt-6 rounded-lg border border-amber-900/70 bg-amber-950/30 p-4 text-amber-100">
+          No active skill records match these filters.
+        </div>
+      }
+
+      <div class="breakdown-grid">
+        <section class="breakdown-card" aria-labelledby="status-heading">
+          <h3 id="status-heading" class="breakdown-title">Active skills by lifecycle</h3>
+          <dl class="divide-y divide-neutral-800">
+            @for (status of statusOptions; track status) {
+              <div class="breakdown-row">
+                <dt>{{ statusLabel(status) }}</dt>
+                <dd>{{ summary.countsByStatus[status] }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        <section class="breakdown-card" aria-labelledby="category-heading">
+          <h3 id="category-heading" class="breakdown-title">Active skills by category</h3>
+          <dl class="divide-y divide-neutral-800">
+            @for (category of summary.countsByCategory; track category.categoryId) {
+              <div class="breakdown-row">
+                <dt>{{ category.categoryName }}</dt>
+                <dd>{{ category.skillCount }}</dd>
+              </div>
+            } @empty {
+              <p class="px-5 py-4 text-sm text-neutral-400">No categories are configured.</p>
+            }
+          </dl>
+        </section>
+      </div>
+    }
   }
-</div>
+</section>
